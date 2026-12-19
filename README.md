@@ -1,82 +1,28 @@
-# منظومة الأرشيف الإلكتروني وإدارة المراسلات (Web Application)
+# Electronic Archive & Correspondence Management System
 
-مشروع ويب حديث ومتكامل تم تحويله بالكامل من منظومة الأرشيف المكتبية (`ArchiveProject1`) كـ **مشروع جديد ومستقل تماماً** دون المساس بالنظام القديم.
+A lightweight web application built with **Python (Flask)** for managing electronic archives, incoming/outgoing correspondence, reports, and backups—without heavy frontend frameworks.
 
----
+## Key Features
+- Session-based authentication, role checks, and REST API endpoints (`JSON`) via `app.py`
+- Incoming/outgoing correspondence tracking, reports, and in-browser attachment preview (images and PDFs)
+- Dual database support via `database.py` and `db_config.json` (**SQL Server** via `pyodbc` with automatic fallback to **SQLite**)
+- Password hashing with `werkzeug.security` (`generate_password_hash`, `check_password_hash`)
+- Arabic-compatible CSV export (`UTF-8 BOM`) and full JSON/ZIP backup & restore
+- Print-ready A4 reporting layout with RTL Arabic support (`Cairo` font)
 
-## 🌟 مميزات المنظومة المحولة
+## Architecture & Tech Stack
+- **Backend:** Python, Flask (`3.1.3`), Jinja2 (`templates/`), Werkzeug security, standard library (`csv`, `io`, `zipfile`, `json`, `secrets`, `uuid`), Pillow (`13.0.0`)
+- **Database Layer:** Microsoft SQL Server (`ODBC Driver 17 / 18`, `ArchiveDB`) with automatic fallback to SQLite (`archive.db`)
+- **Frontend:** HTML5 (`dir="rtl"`), CSS3 (variables, Flexbox, Grid, A4 print rules), Vanilla JS (`ES6+`, `Fetch API`, `async/await`, `FormData`), Font Awesome `6.4.0`, animated SVG
+- **Local Runtime:** Virtual environment (`venv`) and Windows launcher (`run.bat`) running on `http://127.0.0.1:5000`
 
-1. **إدارة المراسلات الصادرة (الصادر الخارجي)**:
-   - ترقيم إشاري تلقائي وتسلسلي لكل سنة على النحو `Num / Year`.
-   - توثيق موضوع الرسالة، الجهة المستلمة، تاريخ الإرسال، تاريخ التسجيل، والملاحظات.
-   - أرشفة المستندات والمرفقات بصيغ متعددة (PDF، Word، Excel، صور، إلخ).
-   - معاينة المستندات والصور وملفات PDF مباشرة داخل المتصفح مع إمكانية التحميل.
-   - بحث فوري وتصفية متقدمة حسب السنة والجهة وكلمات الموضوع.
+## How to Run Locally
+1. Clone or download the repository.
+2. Create and activate a virtual environment (`python -m venv venv`).
+3. Install dependencies (`pip install -r requirements.txt`).
+4. Configure `db_config.json` if using SQL Server, or run directly to use SQLite (`archive.db`).
+5. Run `run.bat` (Windows) or start Flask via `python app.py`, then open `http://127.0.0.1:5000`.
 
-2. **إدارة المراسلات الواردة (الوارد الداخلي)**:
-   - ترقيم إشاري تلقائي بالإضافة إلى توثيق رقم كتاب الجهة المرسلة (رقم الوارد).
-   - توثيق تاريخ الرسالة وتاريخ تسجيلها في المنظومة.
-   - إرفاق وأرشفة الكتب والمستندات الواردة ومعاينتها.
-   - بحث شامل وتعديل وحذف حسب الصلاحيات.
-
-3. **إدارة الجهات والمؤسسات (جهات الاتصال)**:
-   - دليل كامل لجهات الاتصال والمؤسسات الخارجية والوزارات.
-   - التحقق ومنع تكرار أسماء الجهات.
-   - إحصاء عدد المعاملات الصادرة والواردة المرتبطة بكل جهة تلقائياً.
-   - حماية من حذف أي جهة لها معاملات مؤرشفة.
-
-4. **إدارة المستخدمين والصلاحيات المتقدمة**:
-   - مطابقة تامة لنظام صلاحيات المنظومة الأصلية:
-     - صلاحية الإضافة (`insert_permission`)
-     - صلاحية التعديل والحذف (`update_permission`)
-     - صلاحية الطباعة (`print_permission`)
-     - إدارة المستخدمين (`users_permission`)
-     - إدارة الإعدادات والنسخ (`settings_permission`)
-   - تعيين مشرف عام كامل الصلاحيات بنقرة واحدة.
-   - رفع الصور الشخصية للمستخدمين وتعيين الصفة الوظيفية.
-   - إعادة تعيين كلمة المرور إلى الافتراضية `0000` (مع إلزام المستخدم بتغييرها فور الدخول).
-   - حماية ضد هجمات التخمين (قفل النظام لمدة 30 ثانية بعد 3 محاولات دخول خاطئة).
-
-5. **لوحة التحكم والإحصائيات (Dashboard)**:
-   - بطاقات إحصائية تفاعلية لإجمالي المعاملات الصادرة والواردة والجهات والمستخدمين.
-   - وصول سريع للإجراءات الأكثر استخداماً.
-   - جداول أحدث المعاملات الصادرة والواردة.
-
-6. **التقارير الشاملة والطباعة الرسمية (Reports & Printing)**:
-   - محرك بحث وتصفية متعدد المعايير (نوع المعاملة، الفترة الزمنية من/إلى، السنة، الجهة، كلمات البحث).
-   - نموذج تقرير رسمي جاهز للطباعة على ورق A4 مجهز بترويسة المؤسسة وتاريخ التقرير ومكان الأختام والتوقيعات الرسمية.
-   - إمكانية تصدير التقارير إلى ملفات Excel / CSV بترميز UTF-8 يدعم اللغة العربية بدقة.
-
-7. **إعدادات المنظومة والنسخ الاحتياطي وسجل النشاطات**:
-   - تعديل اسم المؤسسة والشركة الظاهر في الترويسة والتقارير.
-   - ضبط صيغة التاريخ المعتمدة وتطبيقها في عرض الجداول.
-   - تحميل فوري لنسخة احتياطية بصيغة JSON (البيانات) أو ZIP (البيانات + المرفقات)، واستعادة النسخ مع فحص السلامة.
-   - نسخ احتياطي دوري تلقائي إلى مجلد `backups/` وحفظ سجل النشاطات (`logs`).
-   - دعم العمل بقاعدة بيانات **SQL Server** أو **SQLite (`archive.db`)** تلقائياً عبر ملف `db_config.json`.
-
----
-
-## 🚀 كيفية تشغيل المنظومة
-
-### الطريقة الأولى (الأسهل بنقرة واحدة):
-- اضغط نقراً مزدوجاً على الملف `run.bat` الموجود داخل مجلد المشروع `ArchiveWebProject`.
-- سيتم تشغيل الخادم تلقائياً وفتح المتصفح على الرابط: `http://127.0.0.1:5000`
-
-### الطريقة الثانية (عبر موجه الأوامر PowerShell / CMD):
-```bash
-cd ArchiveWebProject
-python app.py
-```
-ثم افتح متصفحك وتوجه إلى: `http://127.0.0.1:5000`
-
----
-
-## 🔑 بيانات الدخول الافتراضية
-
-- **مدير النظام (كامل الصلاحيات)**:
-  - اسم المستخدم: `admin`
-  - كلمة المرور: `111`
-  
-- **موظف الأرشيف**:
-  - اسم المستخدم: `موظف الأرشيف`
-  - كلمة المرور: `1234`
+## Demo Login Credentials
+- **Username:** `admin`
+- **Password:** `111`
