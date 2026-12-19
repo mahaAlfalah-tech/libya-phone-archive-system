@@ -26,3 +26,12 @@ A lightweight web application built with **Python (Flask)** for managing electro
 ## Demo Login Credentials
 - **Username:** `admin`
 - **Password:** `111`
+## Screenshots
+
+| Login | Dashboard |
+| :---: | :---: |
+| ![Login](login.png) | ![Dashboard](dashboard.png) |
+
+| Reports & Printing | Settings & Backup |
+| :---: | :---: |
+| ![Reports](reports.png) | ![Settings & Backup](settings-backup.png) |
