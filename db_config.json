@@ -1,0 +1,11 @@
+{
+  "engine": "auto",
+  "sqlite_path": "archive.db",
+  "server": "localhost",
+  "port": "",
+  "database": "ArchiveDB",
+  "username": "sa",
+  "password": "",
+  "driver": "",
+  "trust_server_certificate": true
+}

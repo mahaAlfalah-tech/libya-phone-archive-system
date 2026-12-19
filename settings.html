@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إعدادات المنظومة والنسخ الاحتياطي - الأرشيف الإلكتروني</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <div id="sidebar-container"></div>
+
+        <div class="main-wrapper">
+            <div id="topbar-container"></div>
+
+            <main class="content-body">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px;">
+                    <!-- General Settings Form -->
+                    <div class="card-custom">
+                        <div class="card-header-flex">
+                            <h3><i class="fas fa-sliders-h"></i> الإعدادات العامة للمنظومة</h3>
+                        </div>
+                        <form id="generalSettingsForm">
+                            <div class="form-group-custom">
+                                <label>اسم الشركة أو المؤسسة <span style="color: #dc2626;">*</span></label>
+                                <input type="text" id="settingCompanyName" class="form-control-custom" required placeholder="اسم المؤسسة الظاهر في الترويسة والتقارير">
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label>تنسيق التاريخ المعتمد</label>
+                                <select id="settingDateFormat" class="form-control-custom">
+                                    <option value="YYYY-MM-DD">سنة-شهر-يوم (YYYY-MM-DD)</option>
+                                    <option value="DD-MM-YYYY">يوم-شهر-سنة (DD-MM-YYYY)</option>
+                                    <option value="DD/MM/YYYY">يوم/شهر/سنة (DD/MM/YYYY)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label>أقل سنة في المعاملات (سنة البداية)</label>
+                                <input type="number" id="settingMinYear" class="form-control-custom" min="1900" max="2100" required placeholder="مثال: 2020">
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 14px;">
+                                    <input type="checkbox" id="settingAutoBackup" value="true">
+                                    <span>تفعيل النسخ الاحتياطي الدوري التلقائي</span>
+                                </label>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label>فترة الاحتفاظ بالنسخ الاحتياطية (بالأيام)</label>
+                                <input type="number" id="settingBackupDays" class="form-control-custom" value="365" min="30" max="3650">
+                            </div>
+
+                            <div style="margin-top: 24px;">
+                                <button type="submit" id="btnSaveSettings" class="btn-primary-custom" style="width: 100%; justify-content: center;">
+                                    <i class="fas fa-save"></i> حفظ الإعدادات
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Backup & Restore Operations -->
+                    <div class="card-custom">
+                        <div class="card-header-flex">
+                            <h3><i class="fas fa-database"></i> إدارة النسخ الاحتياطي وقاعدة البيانات</h3>
+                        </div>
+
+                        <!-- Download Backup Box -->
+                        <div style="background-color: #fff5f5; border: 1px solid #f5c2c4; border-radius: var(--radius-sm); padding: 18px; margin-bottom: 20px;">
+                            <div style="display: flex; align-items: flex-start; gap: 14px;">
+                                <div style="font-size: 28px; color: #A70108;">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                                <div>
+                                    <h4 style="margin: 0 0 6px; font-weight: 800; color: #A70108;">أخذ نسخة احتياطية فورية (Backup)</h4>
+                                    <p style="margin: 0 0 14px; font-size: 13px; color: #c4121a; line-height: 1.5;">
+                                        يمكنك تنزيل ملف قاعدة البيانات كاملاً وحفظه في مكان آمن أو قرص خارجي لضمان سلامة الأرشيف.
+                                    </p>
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <button type="button" onclick="DB.exportBackup('json')" class="btn-primary-custom" style="padding: 8px 16px; font-size: 13px;">
+                                            <i class="fas fa-cloud-download-alt"></i> تحميل نسخة البيانات (JSON)
+                                        </button>
+                                        <button type="button" onclick="DB.exportBackup('zip')" class="btn-secondary-custom" style="padding: 8px 16px; font-size: 13px;">
+                                            <i class="fas fa-file-archive"></i> تحميل نسخة شاملة (ZIP مع المرفقات)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Restore Backup Box -->
+                        <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 18px;">
+                            <div style="display: flex; align-items: flex-start; gap: 14px;">
+                                <div style="font-size: 28px; color: #dc2626;">
+                                    <i class="fas fa-upload"></i>
+                                </div>
+                                <div>
+                                    <h4 style="margin: 0 0 6px; font-weight: 800; color: #991b1b;">استعادة نسخة احتياطية (Restore)</h4>
+                                    <p style="margin: 0 0 14px; font-size: 13px; color: #b91c1c; line-height: 1.5;">
+                                        تنبيه: سيؤدي رفع نسخة احتياطية إلى استبدال البيانات الحالية بالنسخة المرفوعة.
+                                    </p>
+                                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                        <input type="file" id="backupFileInput" accept=".json,.zip" class="form-control-custom" style="max-width: 250px; padding: 6px 10px;">
+                                        <button type="button" onclick="handleRestore()" class="btn-secondary-custom" style="color: #dc2626; border-color: #fca5a5; padding: 7px 14px; font-size: 13px;">
+                                            <i class="fas fa-history"></i> بدء الاستعادة
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Specs & Details -->
+                        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color); font-size: 12px; color: #64748b;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <div><strong>حالة النظام:</strong> <span style="color: #16a34a; font-weight: 700;">يعمل بنجاح (Online)</span></div>
+                                <div><strong>إصدار المنظومة:</strong> 2.1 Web Edition</div>
+                                <div><strong>قاعدة البيانات:</strong> <span id="sysEngineLabel">-</span></div>
+                                <div><strong>السنة الحالية:</strong> <span id="sysCurrentYear">-</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Server Backups & Activity Logs -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px; margin-top: 24px;">
+                    <div class="card-custom">
+                        <div class="card-header-flex">
+                            <h3><i class="fas fa-hdd"></i> النسخ المحفوظة على الخادم (backups/)</h3>
+                            <button type="button" onclick="runServerBackup()" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 12px;">
+                                <i class="fas fa-plus"></i> إنشاء نسخة الآن
+                            </button>
+                        </div>
+                        <div style="overflow-x: auto; max-height: 280px;">
+                            <table class="table-custom">
+                                <thead>
+                                    <tr>
+                                        <th>اسم الملف</th>
+                                        <th>الحجم</th>
+                                        <th>تاريخ الإنشاء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="serverBackupsBody">
+                                    <tr><td colspan="3" style="text-align: center; color: #94a3b8;">جاري التحميل...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card-custom">
+                        <div class="card-header-flex">
+                            <h3><i class="fas fa-clipboard-list"></i> سجل نشاطات المنظومة (Audit Logs)</h3>
+                            <button type="button" onclick="loadActivityLogs()" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 12px;">
+                                <i class="fas fa-sync-alt"></i> تحديث
+                            </button>
+                        </div>
+                        <div style="overflow-x: auto; max-height: 280px;">
+                            <table class="table-custom">
+                                <thead>
+                                    <tr>
+                                        <th>الوقت</th>
+                                        <th>المستخدم</th>
+                                        <th>الإجراء</th>
+                                        <th>التفاصيل</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activityLogsBody">
+                                    <tr><td colspan="4" style="text-align: center; color: #94a3b8;">جاري التحميل...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="modals-container"></div>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        async function loadSettingsUI() {
+            const s = await DB.fetchSettings();
+            document.getElementById('settingCompanyName').value = s.company_name || 'شركة المبرمج المحترف';
+            document.getElementById('settingDateFormat').value = s.date_format || 'YYYY-MM-DD';
+            document.getElementById('settingMinYear').value = getMinArchiveYear();
+            document.getElementById('settingAutoBackup').checked = (s.auto_backup !== false);
+            document.getElementById('settingBackupDays').value = s.backup_days || 365;
+            const engine = DB.getEngineInfo();
+            document.getElementById('sysEngineLabel').textContent = engine ? engine.label : 'Flask + DB';
+            document.getElementById('sysCurrentYear').textContent = new Date().getFullYear();
+        }
+
+        async function loadServerBackups() {
+            const tbody = document.getElementById('serverBackupsBody');
+            try {
+                const list = await DB.getServerBackups();
+                if (!list || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #94a3b8;">لا توجد نسخ محفوظة على الخادم بعد</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = list.map(b => `
+                    <tr>
+                        <td style="font-family: monospace; font-size: 12px;">${b.name}</td>
+                        <td style="font-size: 12px;">${(b.size / 1024).toFixed(1)} KB</td>
+                        <td style="font-size: 12px; color: #64748b;">${b.modified}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #dc2626;">تعذر تحميل النسخ</td></tr>';
+            }
+        }
+
+        async function runServerBackup() {
+            try {
+                const res = await DB.runServerBackupNow();
+                showNotification(res.message || 'تم إنشاء النسخة الاحتياطية بنجاح', 'success');
+                await loadServerBackups();
+                await loadActivityLogs();
+            } catch (err) {
+                showNotification(err.message || 'تعذر إنشاء النسخة الاحتياطية', 'error');
+            }
+        }
+
+        async function loadActivityLogs() {
+            const tbody = document.getElementById('activityLogsBody');
+            try {
+                const logs = await DB.getLogs(50);
+                if (!logs || logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #94a3b8;">لا توجد نشاطات مسجلة بعد</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = logs.map(l => `
+                    <tr>
+                        <td style="font-size: 11px; color: #64748b; white-space: nowrap;">${l.created_at || ''}</td>
+                        <td style="font-weight: 700; font-size: 12px;">${l.username || 'النظام'}</td>
+                        <td style="font-size: 12px; color: #A70108; font-weight: 700;">${l.action}</td>
+                        <td style="font-size: 12px; color: #475569;">${l.details || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #dc2626;">تعذر تحميل السجل</td></tr>';
+            }
+        }
+
+        document.getElementById('generalSettingsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const company_name = document.getElementById('settingCompanyName').value.trim();
+            const date_format = document.getElementById('settingDateFormat').value;
+            const min_year = parseInt(document.getElementById('settingMinYear').value, 10);
+            const auto_backup = document.getElementById('settingAutoBackup').checked;
+            const backup_days = parseInt(document.getElementById('settingBackupDays').value);
+
+            try {
+                await DB.saveSettings({
+                    ...DB.getSettings(),
+                    company_name,
+                    date_format,
+                    min_year,
+                    auto_backup,
+                    backup_days
+                });
+
+                showNotification('تم حفظ الإعدادات بنجاح', 'success');
+                setTimeout(() => window.location.reload(), 1000);
+            } catch (err) {
+                showNotification(err.message || 'تعذر حفظ الإعدادات', 'error');
+            }
+        });
+
+        async function handleRestore() {
+            const input = document.getElementById('backupFileInput');
+            if (!input.files || input.files.length === 0) {
+                showNotification('الرجاء اختيار ملف نسخة احتياطية (.json أو .zip)', 'warning');
+                return;
+            }
+
+            if (!confirm('تحذير: هل أنت متأكد تماماً من استعادة هذه النسخة؟ سيتم استبدال البيانات الحالية!')) {
+                return;
+            }
+
+            try {
+                const res = await DB.importBackup(input.files[0]);
+                if (res.success) {
+                    alert(res.message);
+                    window.location.reload();
+                } else {
+                    showNotification(res.message, 'error');
+                }
+            } catch (err) {
+                showNotification(err.message || 'فشل في استعادة النسخة', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!await checkAuth()) return;
+            document.getElementById('sidebar-container').innerHTML = getSidebarHtml('settings');
+            document.getElementById('topbar-container').innerHTML = getTopbarHtml('<i class="fas fa-cogs" style="color: var(--primary-color);"></i> إعدادات المنظومة والنسخ الاحتياطي');
+            document.getElementById('modals-container').innerHTML = getSharedModalsHtml();
+            initClock();
+            initChangePassword();
+
+            await loadSettingsUI();
+            await Promise.all([loadServerBackups(), loadActivityLogs()]);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الجهات والمؤسسات - الأرشيف الإلكتروني</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <div id="sidebar-container"></div>
+
+        <div class="main-wrapper">
+            <div id="topbar-container"></div>
+
+            <main class="content-body">
+                <div class="card-custom">
+                    <!-- Header & Action -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+                        <div style="position: relative; min-width: 300px;">
+                            <input type="text" id="contactSearchInput" class="form-control-custom" placeholder="ابحث باسم الجهة..." style="padding-right: 36px;">
+                            <i class="fas fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
+                        </div>
+
+                        <button type="button" onclick="openAddContactModal()" class="btn-primary-custom" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
+                            <i class="fas fa-plus-circle"></i> إضافة جهة جديدة
+                        </button>
+                    </div>
+
+                    <!-- Contacts Table -->
+                    <div style="overflow-x: auto;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">#</th>
+                                    <th>اسم الجهة / المؤسسة</th>
+                                    <th style="text-align: center;">معاملات صادرة</th>
+                                    <th style="text-align: center;">معاملات واردة</th>
+                                    <th style="text-align: center;">إجمالي الأرشيف</th>
+                                    <th style="text-align: center; width: 120px;">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contactsTableBody">
+                                <tr><td colspan="6" style="text-align: center; color: #94a3b8; padding: 30px;">جاري تحميل الجهات...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Add / Edit Contact -->
+    <div class="modal-overlay" id="contactModal">
+        <div class="modal-box" style="max-width: 480px;">
+            <div class="modal-header-custom" style="background-color: #fef3c7; border-color: #fde68a;">
+                <h4 id="contactModalTitle" style="color: #92400e;"><i class="fas fa-address-book"></i> إضافة جهة جديدة</h4>
+                <button type="button" class="modal-close-btn" onclick="closeModal('contactModal')">&times;</button>
+            </div>
+            <form id="contactForm">
+                <input type="hidden" id="contactId">
+                <div class="modal-body-custom">
+                    <div class="form-group-custom">
+                        <label>اسم الجهة أو المؤسسة <span style="color: #dc2626;">*</span></label>
+                        <input type="text" id="contactName" class="form-control-custom" required placeholder="مثال: وزارة الحكم المحلي">
+                    </div>
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-secondary-custom" onclick="closeModal('contactModal')">إلغاء</button>
+                    <button type="submit" id="btnSaveContact" class="btn-primary-custom" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
+                        <i class="fas fa-save"></i> حفظ الجهة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modals-container"></div>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        function loadContacts() {
+            const search = document.getElementById('contactSearchInput').value.trim().toLowerCase();
+            let contacts = DB.getContacts();
+
+            if (search) {
+                contacts = contacts.filter(c => c.name.toLowerCase().includes(search));
+            }
+
+            const tbody = document.getElementById('contactsTableBody');
+            if (!contacts || contacts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #94a3b8; padding: 30px;">لا توجد جهات مسجلة</td></tr>';
+                return;
+            }
+
+            const user = DB.getCurrentUser() || {};
+            const canUpdate = user.is_admin || user.update_permission;
+
+            tbody.innerHTML = contacts.map((c, idx) => {
+                const total = (c.outters_count || 0) + (c.inners_count || 0);
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td style="font-weight: 800; font-size: 15px; color: #0f172a;">${c.name}</td>
+                        <td style="text-align: center;"><span style="background: #dbeafe; color: #1e40af; font-weight: 800; padding: 3px 10px; border-radius: 6px;">${c.outters_count || 0}</span></td>
+                        <td style="text-align: center;"><span style="background: #d1fae5; color: #065f46; font-weight: 800; padding: 3px 10px; border-radius: 6px;">${c.inners_count || 0}</span></td>
+                        <td style="text-align: center;"><strong style="font-size: 15px;">${total}</strong></td>
+                        <td style="text-align: center; white-space: nowrap;">
+                            ${canUpdate ? `
+                                <button type="button" onclick="openEditContactModal(${c.id}, '${c.name.replace(/'/g, "\\'")}')" class="btn-action edit" title="تعديل اسم الجهة">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button type="button" onclick="confirmDeleteContact(${c.id}, '${c.name.replace(/'/g, "\\'")}', ${total})" class="btn-action delete" title="حذف الجهة">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            ` : '<span style="color: #94a3b8; font-size: 12px;">للعرض فقط</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAddContactModal() {
+            document.getElementById('contactForm').reset();
+            document.getElementById('contactId').value = '';
+            document.getElementById('contactModalTitle').innerHTML = '<i class="fas fa-address-book"></i> إضافة جهة جديدة';
+            openModal('contactModal');
+        }
+
+        function openEditContactModal(id, name) {
+            document.getElementById('contactId').value = id;
+            document.getElementById('contactName').value = name;
+            document.getElementById('contactModalTitle').innerHTML = `<i class="fas fa-edit"></i> تعديل اسم الجهة`;
+            openModal('contactModal');
+        }
+
+        document.getElementById('contactForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('contactId').value;
+            const name = document.getElementById('contactName').value.trim();
+
+            if (!name) return;
+
+            // Check duplicate
+            const contacts = DB.getContacts();
+            const exists = contacts.find(c => c.name.toLowerCase() === name.toLowerCase() && c.id != id);
+            if (exists) {
+                showNotification('اسم الجهة مسجل مسبقاً في المنظومة', 'error');
+                return;
+            }
+
+            DB.saveContact({ id: id ? parseInt(id) : null, name });
+            showNotification(id ? 'تم تعديل اسم الجهة بنجاح' : 'تمت إضافة الجهة بنجاح', 'success');
+            closeModal('contactModal');
+            loadContacts();
+        });
+
+        function confirmDeleteContact(id, name, total) {
+            if (total > 0) {
+                alert(`لا يمكن حذف الجهة "${name}" لوجود (${total}) معاملة مؤرشفة مرتبطة بها!`);
+                return;
+            }
+
+            if (confirm(`هل أنت متأكد من حذف الجهة "${name}"؟`)) {
+                DB.deleteContact(id);
+                showNotification('تم حذف الجهة بنجاح', 'success');
+                loadContacts();
+            }
+        }
+
+        document.getElementById('contactSearchInput').addEventListener('input', loadContacts);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('sidebar-container').innerHTML = getSidebarHtml('contacts');
+            document.getElementById('topbar-container').innerHTML = getTopbarHtml('<i class="fas fa-address-book" style="color: #b45309;"></i> إدارة جهات الاتصال والمؤسسات');
+            document.getElementById('modals-container').innerHTML = getSharedModalsHtml();
+            initClock();
+            initChangePassword();
+
+            loadContacts();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('action') === 'new') {
+                openAddContactModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة الصادر الخارجي - الأرشيف الإلكتروني</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <div id="sidebar-container"></div>
+
+        <div class="main-wrapper">
+            <div id="topbar-container"></div>
+
+            <main class="content-body">
+                <div class="card-custom">
+                    <!-- Header Controls & Filters -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+                        <!-- Filters -->
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex-grow: 1;">
+                            <!-- Search Input -->
+                            <div style="position: relative; min-width: 260px;">
+                                <input type="text" id="outterSearchInput" class="form-control-custom" placeholder="ابحث برقم الإشاري أو الموضوع أو الملاحظات..." style="padding-right: 36px;">
+                                <i class="fas fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
+                            </div>
+
+                            <!-- Year Filter -->
+                            <div style="min-width: 140px;">
+                                <select id="outterYearFilter" class="form-control-custom">
+                                    <option value="">جميع السنوات</option>
+                                </select>
+                            </div>
+
+                            <!-- Contact Filter -->
+                            <div style="min-width: 180px;">
+                                <select id="outterContactFilter" class="form-control-custom">
+                                    <option value="">جميع الجهات</option>
+                                </select>
+                            </div>
+
+                            <button type="button" onclick="loadOutters()" class="btn-secondary-custom">
+                                <i class="fas fa-sync-alt"></i> تحديث
+                            </button>
+                        </div>
+
+                        <!-- Add Button -->
+                        <button type="button" id="btnAddOutter" onclick="openAddOutterModal()" class="btn-primary-custom">
+                            <i class="fas fa-plus-circle"></i> تسجيل صادر جديد
+                        </button>
+                    </div>
+
+                    <!-- Data Table -->
+                    <div style="overflow-x: auto;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th>رقم الإشاري</th>
+                                    <th>الموضوع</th>
+                                    <th>الجهة المستلمة</th>
+                                    <th>تاريخ الإرسال</th>
+                                    <th>تاريخ التسجيل</th>
+                                    <th>المستند المرفق</th>
+                                    <th>الموظف</th>
+                                    <th style="text-align: center;">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="outtersTableBody">
+                                <tr><td colspan="9" style="text-align: center; color: #94a3b8; padding: 30px;">جاري تحميل المعاملات...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Add / Edit Outter -->
+    <div class="modal-overlay" id="outterModal">
+        <div class="modal-box modal-lg">
+            <div class="modal-header-custom">
+                <h4 id="outterModalTitle"><i class="fas fa-paper-plane"></i> تسجيل معاملة صادرة جديدة</h4>
+                <button type="button" class="modal-close-btn" onclick="closeModal('outterModal')">&times;</button>
+            </div>
+            <form id="outterForm">
+                <input type="hidden" id="outterId">
+                <div class="modal-body-custom">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                        <!-- Year -->
+                        <div class="form-group-custom">
+                            <label>سنة المعاملة</label>
+                            <select id="modalOutterYear" class="form-control-custom">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <!-- Reference Number -->
+                        <div class="form-group-custom">
+                            <label>الرقم الإشاري التلقائي</label>
+                            <input type="text" id="modalOutterRef" class="form-control-custom" readonly style="background-color: #f1f5f9; font-weight: 800; font-family: monospace;">
+                        </div>
+
+                        <!-- Send Date -->
+                        <div class="form-group-custom">
+                            <label>تاريخ الإرسال</label>
+                            <input type="date" id="modalOutterSendDate" class="form-control-custom" required>
+                        </div>
+
+                        <!-- Reg Date -->
+                        <div class="form-group-custom">
+                            <label>تاريخ التسجيل</label>
+                            <input type="date" id="modalOutterRegDate" class="form-control-custom" readonly style="background-color: #f1f5f9;">
+                        </div>
+                    </div>
+
+                    <!-- Contact & Subject -->
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 10px;">
+                        <!-- Subject -->
+                        <div class="form-group-custom">
+                            <label>موضوع المعاملة <span style="color: #dc2626;">*</span></label>
+                            <input type="text" id="modalOutterSubject" class="form-control-custom" required placeholder="اكتب موضوع الرسالة أو المعاملة الصادرة">
+                        </div>
+
+                        <!-- Contact -->
+                        <div class="form-group-custom">
+                            <label>الجهة المستلمة <span style="color: #dc2626;">*</span></label>
+                            <div style="display: flex; gap: 8px;">
+                                <select id="modalOutterContact" class="form-control-custom" required style="flex-grow: 1;">
+                                    <option value="">-- اختر الجهة --</option>
+                                </select>
+                                <button type="button" onclick="openQuickContactModal()" class="btn-secondary-custom" title="إضافة جهة جديدة" style="padding: 0 12px;">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Attachment -->
+                    <div class="form-group-custom" style="margin-top: 10px;">
+                        <label><i class="fas fa-paperclip"></i> إرفاق ملف الأرشيف (PDF, Word, Excel, صور)</label>
+                        <input type="file" id="modalOutterFile" class="form-control-custom" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt">
+                        <small id="currentFileNotice" style="display: none; color: #A70108; margin-top: 4px; font-weight: 600;"></small>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="form-group-custom" style="margin-top: 10px;">
+                        <label>ملاحظات إضافية</label>
+                        <textarea id="modalOutterNotes" class="form-control-custom" placeholder="أي ملاحظات أو إشارات أو جهات معطوفة..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-secondary-custom" onclick="closeModal('outterModal')">إلغاء</button>
+                    <button type="submit" id="btnSaveOutter" class="btn-primary-custom">
+                        <i class="fas fa-save"></i> حفظ المعاملة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Quick Add Contact -->
+    <div class="modal-overlay" id="quickContactModal">
+        <div class="modal-box" style="max-width: 440px;">
+            <div class="modal-header-custom">
+                <h4><i class="fas fa-plus"></i> إضافة جهة جديدة سريعاً</h4>
+                <button type="button" class="modal-close-btn" onclick="closeModal('quickContactModal')">&times;</button>
+            </div>
+            <form id="quickContactForm">
+                <div class="modal-body-custom">
+                    <div class="form-group-custom">
+                        <label>اسم الجهة أو المؤسسة <span style="color: #dc2626;">*</span></label>
+                        <input type="text" id="quickContactName" class="form-control-custom" required placeholder="اسم الجهة كامل">
+                    </div>
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-secondary-custom" onclick="closeModal('quickContactModal')">إلغاء</button>
+                    <button type="submit" class="btn-primary-custom"><i class="fas fa-check"></i> إضافة الجهة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modals-container"></div>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentEditingFile = null;
+
+        function initYears() {
+            const yearFilter = document.getElementById('outterYearFilter');
+            const modalYear = document.getElementById('modalOutterYear');
+
+            populateYearSelect(yearFilter, true);
+            populateYearSelect(modalYear, true);
+            applyMinDateInput(document.getElementById('modalOutterSendDate'));
+        }
+
+        async function loadContactsDropdowns() {
+            const contacts = await DB.getContacts();
+            const filterSelect = document.getElementById('outterContactFilter');
+            const modalSelect = document.getElementById('modalOutterContact');
+
+            filterSelect.innerHTML = '<option value="">جميع الجهات</option>';
+            modalSelect.innerHTML = '<option value="">-- اختر الجهة --</option>';
+
+            contacts.forEach(c => {
+                filterSelect.appendChild(new Option(c.name, c.id));
+                modalSelect.appendChild(new Option(c.name, c.id));
+            });
+        }
+
+        async function updateNextRefNum(year) {
+            const nextNum = await DB.getNextOutterNum(year);
+            document.getElementById('modalOutterRef').value = `${nextNum} / ${year}`;
+        }
+
+        async function loadOutters() {
+            const year = document.getElementById('outterYearFilter').value;
+            const contactId = document.getElementById('outterContactFilter').value;
+            const search = document.getElementById('outterSearchInput').value;
+
+            const list = await DB.getOutters({ year, contact_id: contactId, search });
+            const tbody = document.getElementById('outtersTableBody');
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #94a3b8; padding: 30px;">لا توجد معاملات مطابقة للبحث</td></tr>';
+                return;
+            }
+
+            const user = DB.getCurrentUser() || {};
+            const canUpdate = user.is_admin || user.update_permission;
+
+            tbody.innerHTML = list.map((item, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td><span class="badge-ref">${item.num}/${item.year}</span></td>
+                    <td style="font-weight: 700; max-width: 250px;">
+                        <div>${item.subject}</div>
+                        ${item.notes ? `<div style="font-size: 11px; color: #64748b; margin-top: 2px;">${item.notes}</div>` : ''}
+                    </td>
+                    <td><strong style="color: #A70108;">${item.contact_name || '-'}</strong></td>
+                    <td style="font-size: 13px;">${formatDate(item.send_date)}</td>
+                    <td style="font-size: 13px; color: #64748b;">${formatDate(item.reg_date)}</td>
+                    <td>${getFileBadgeHtml(item.file_name, item.file_ext, item.file_data)}</td>
+                    <td style="font-size: 12px; color: #64748b;">${item.user_name || '-'}</td>
+                    <td style="text-align: center; white-space: nowrap;">
+                        ${item.file_name ? `
+                            <button type="button" onclick="viewDocument('${item.file_name.replace(/'/g, "\\'")}', '${item.file_ext}', '${item.file_data ? item.file_data.replace(/'/g, "\\'") : ''}')" class="btn-action view" title="معاينة الملف">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        ` : ''}
+                        ${canUpdate ? `
+                            <button type="button" onclick="openEditOutterModal(${item.id})" class="btn-action edit" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" onclick="confirmDeleteOutter(${item.id}, '${item.num}/${item.year}')" class="btn-action delete" title="حذف">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function openAddOutterModal() {
+            document.getElementById('outterForm').reset();
+            document.getElementById('outterId').value = '';
+            document.getElementById('outterModalTitle').innerHTML = '<i class="fas fa-paper-plane"></i> تسجيل معاملة صادرة جديدة';
+            
+            const today = new Date().toISOString().split('T')[0];
+            const sendDateInput = document.getElementById('modalOutterSendDate');
+            applyMinDateInput(sendDateInput);
+            sendDateInput.value = today;
+            document.getElementById('modalOutterRegDate').value = today;
+
+            const { curYear, minYear } = getYearRangeBounds();
+            const defaultYear = Math.max(curYear, minYear);
+            document.getElementById('modalOutterYear').value = defaultYear;
+            document.getElementById('modalOutterYear').disabled = false;
+            document.getElementById('currentFileNotice').style.display = 'none';
+            currentEditingFile = null;
+
+            await updateNextRefNum(defaultYear);
+            openModal('outterModal');
+        }
+
+        async function openEditOutterModal(id) {
+            const list = await DB.getOutters();
+            const item = list.find(o => o.id == id);
+            if (!item) return;
+
+            document.getElementById('outterId').value = item.id;
+            document.getElementById('outterModalTitle').innerHTML = `<i class="fas fa-edit"></i> تعديل صادر: ${item.num}/${item.year}`;
+            
+            const modalYearEl = document.getElementById('modalOutterYear');
+            ensureSelectOption(modalYearEl, item.year);
+            modalYearEl.value = item.year;
+            modalYearEl.disabled = true;
+            document.getElementById('modalOutterRef').value = `${item.num} / ${item.year}`;
+            
+            const sendDateInput = document.getElementById('modalOutterSendDate');
+            applyMinDateInput(sendDateInput, item.send_date);
+            sendDateInput.value = item.send_date;
+            document.getElementById('modalOutterRegDate').value = item.reg_date;
+            document.getElementById('modalOutterSubject').value = item.subject;
+            document.getElementById('modalOutterContact').value = item.contact_id;
+            document.getElementById('modalOutterNotes').value = item.notes || '';
+
+            currentEditingFile = {
+                file_name: item.file_name,
+                file_ext: item.file_ext,
+                file_data: item.file_data
+            };
+
+            const fileNotice = document.getElementById('currentFileNotice');
+            if (item.file_name) {
+                fileNotice.style.display = 'block';
+                fileNotice.textContent = `الملف المرفق حالياً: ${item.file_name} (يمكنك رفع ملف جديد لاستبداله)`;
+            } else {
+                fileNotice.style.display = 'none';
+            }
+
+            openModal('outterModal');
+        }
+
+        document.getElementById('modalOutterYear').addEventListener('change', (e) => {
+            if (!document.getElementById('outterId').value) {
+                updateNextRefNum(e.target.value);
+            }
+        });
+
+        document.getElementById('outterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('outterId').value;
+            const year = parseInt(document.getElementById('modalOutterYear').value);
+            const subject = document.getElementById('modalOutterSubject').value.trim();
+            const contact_id = document.getElementById('modalOutterContact').value;
+            const send_date = document.getElementById('modalOutterSendDate').value;
+            const reg_date = document.getElementById('modalOutterRegDate').value;
+            const notes = document.getElementById('modalOutterNotes').value.trim();
+
+            const fileInput = document.getElementById('modalOutterFile');
+            const fileObj = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+
+            const record = {
+                id: id ? parseInt(id) : null,
+                year,
+                subject,
+                contact_id,
+                send_date,
+                reg_date,
+                notes
+            };
+
+            try {
+                await DB.saveOutter(record, fileObj);
+                showNotification(id ? 'تم تعديل المعاملة بنجاح' : 'تم تسجيل المعاملة الصادرة بنجاح', 'success');
+                closeModal('outterModal');
+                await loadOutters();
+            } catch (err) {
+                showNotification(err.message || 'حدث خطأ أثناء الحفظ', 'error');
+            }
+        });
+
+        async function confirmDeleteOutter(id, ref) {
+            if (confirm(`هل أنت متأكد من حذف المعاملة الصادرة رقم (${ref})؟`)) {
+                try {
+                    await DB.deleteOutter(id);
+                    showNotification('تم حذف المعاملة بنجاح', 'success');
+                    await loadOutters();
+                } catch (err) {
+                    showNotification(err.message || 'تعذر حذف المعاملة', 'error');
+                }
+            }
+        }
+
+        function openQuickContactModal() {
+            document.getElementById('quickContactForm').reset();
+            openModal('quickContactModal');
+        }
+
+        document.getElementById('quickContactForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('quickContactName').value.trim();
+            if (!name) return;
+
+            try {
+                const newContact = await DB.saveContact({ name });
+                showNotification('تمت إضافة الجهة بنجاح', 'success');
+                closeModal('quickContactModal');
+                await loadContactsDropdowns();
+                document.getElementById('modalOutterContact').value = newContact.id;
+            } catch (err) {
+                showNotification(err.message || 'تعذر إضافة الجهة', 'error');
+            }
+        });
+
+        document.getElementById('outterSearchInput').addEventListener('input', loadOutters);
+        document.getElementById('outterYearFilter').addEventListener('change', loadOutters);
+        document.getElementById('outterContactFilter').addEventListener('change', loadOutters);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (!user) return;
+            document.getElementById('sidebar-container').innerHTML = getSidebarHtml('outters');
+            document.getElementById('topbar-container').innerHTML = getTopbarHtml('<i class="fas fa-paper-plane" style="color: #c4121a;"></i> إدارة المراسلات الصادرة (الصادر الخارجي)');
+            document.getElementById('modals-container').innerHTML = getSharedModalsHtml();
+            initClock();
+            initChangePassword();
+
+            const canInsert = user.is_admin || user.insert_permission;
+            if (!canInsert) {
+                const addBtn = document.getElementById('btnAddOutter');
+                if (addBtn) addBtn.style.display = 'none';
+            }
+
+            initYears();
+            await loadContactsDropdowns();
+            await loadOutters();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('action') === 'new' && canInsert) {
+                await openAddOutterModal();
+            }
+        });
+    </script>
+</body>
+</html>

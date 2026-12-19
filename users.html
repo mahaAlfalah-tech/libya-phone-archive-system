@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المستخدمين والصلاحيات - الأرشيف الإلكتروني</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <div id="sidebar-container"></div>
+
+        <div class="main-wrapper">
+            <div id="topbar-container"></div>
+
+            <main class="content-body">
+                <div class="card-custom">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 16px; color: #334155;">قائمة موظفي ومستخدمي المنظومة</h3>
+                            <p style="margin: 4px 0 0; font-size: 13px; color: #64748b;">يمكنك إدارة حسابات الموظفين وتخصيص صلاحيات الإضافة، التعديل، الحذف، والطباعة.</p>
+                        </div>
+
+                        <button type="button" onclick="openAddUserModal()" class="btn-primary-custom">
+                            <i class="fas fa-user-plus"></i> إضافة مستخدم جديد
+                        </button>
+                    </div>
+
+                    <!-- Users Table -->
+                    <div style="overflow-x: auto;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th>المستخدم</th>
+                                    <th>الصفة الوظيفية</th>
+                                    <th style="text-align: center;">صلاحية الإضافة</th>
+                                    <th style="text-align: center;">صلاحية التعديل/الحذف</th>
+                                    <th style="text-align: center;">صلاحية الطباعة</th>
+                                    <th style="text-align: center;">إدارة المستخدمين</th>
+                                    <th style="text-align: center;">إدارة الإعدادات</th>
+                                    <th style="text-align: center; width: 140px;">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr><td colspan="9" style="text-align: center; color: #94a3b8; padding: 30px;">جاري تحميل المستخدمين...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Add / Edit User -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal-box" style="max-width: 580px;">
+            <div class="modal-header-custom" style="background-color: #fde8e9; border-color: #e9d5ff;">
+                <h4 id="userModalTitle" style="color: #6b21a8;"><i class="fas fa-user-shield"></i> إضافة مستخدم جديد</h4>
+                <button type="button" class="modal-close-btn" onclick="closeModal('userModal')">&times;</button>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="modal-body-custom">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="form-group-custom">
+                            <label>اسم المستخدم <span style="color: #dc2626;">*</span></label>
+                            <input type="text" id="userUsername" class="form-control-custom" required placeholder="اسم الدخول">
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label>الصفة أو المسمى الوظيفي <span style="color: #dc2626;">*</span></label>
+                            <input type="text" id="userJob" class="form-control-custom" required placeholder="مثال: مسؤول الأرشيف">
+                        </div>
+                    </div>
+
+                    <div class="form-group-custom" id="passwordGroup">
+                        <label>كلمة المرور <span id="passRequiredStar" style="color: #dc2626;">*</span></label>
+                        <input type="password" id="userPassword" class="form-control-custom" placeholder="أدخل كلمة المرور">
+                        <small id="passwordNotice" style="display: none; color: #64748b;">اتركها فارغة إذا كنت لا ترغب بتغيير كلمة المرور الحالية.</small>
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label><i class="fas fa-image"></i> الصورة الشخصية (اختياري)</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div id="userAvatarPreview" class="user-avatar-mini" style="width: 48px; height: 48px; flex-shrink: 0;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <input type="file" id="userAvatar" class="form-control-custom" accept=".png,.jpg,.jpeg,.gif,.webp">
+                        </div>
+                    </div>
+
+                    <!-- Permissions Section -->
+                    <div style="background-color: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; margin-top: 14px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                            <span style="font-weight: 800; font-size: 14px; color: #1e293b;">صلاحيات النظام:</span>
+                            <label style="font-size: 13px; font-weight: 700; color: #A70108; cursor: pointer;">
+                                <input type="checkbox" id="chkAdminToggle" onchange="toggleAdminPermissions(this.checked)"> تحديد الكل (مشرف عام)
+                            </label>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="chkInsert">
+                                <span>صلاحية الإضافة (Insert)</span>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="chkUpdate">
+                                <span>صلاحية التعديل والحذف (Update)</span>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="chkPrint">
+                                <span>صلاحية الطباعة (Print)</span>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="chkUsers">
+                                <span>إدارة المستخدمين (Users)</span>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="chkSettings">
+                                <span>إدارة الإعدادات والنسخ (Settings)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn-secondary-custom" onclick="closeModal('userModal')">إلغاء</button>
+                    <button type="submit" id="btnSaveUser" class="btn-primary-custom">
+                        <i class="fas fa-save"></i> حفظ المستخدم
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modals-container"></div>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let cachedUsers = [];
+
+        async function loadUsers() {
+            const users = await DB.getUsers();
+            cachedUsers = users;
+            const tbody = document.getElementById('usersTableBody');
+
+            if (!users || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #94a3b8; padding: 30px;">لا يوجد مستخدمين مسجلين</td></tr>';
+                return;
+            }
+
+            const badgeIcon = (val) => val ? '<i class="fas fa-check-circle" style="color: #16a34a; font-size: 16px;"></i>' : '<i class="fas fa-times-circle" style="color: #cbd5e1; font-size: 16px;"></i>';
+
+            tbody.innerHTML = users.map((u, idx) => {
+                const isFullAdmin = u.is_admin || (u.update_permission && u.insert_permission && u.print_permission && u.users_permission && u.settings_permission);
+
+                return `
+                    <tr style="${isFullAdmin ? 'background-color: #faf5ff;' : ''}">
+                        <td>${idx + 1}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="user-avatar-mini" style="width: 36px; height: 36px;">
+                                    ${u.avatar_url
+                                        ? `<img src="${u.avatar_url}" alt="${u.username}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+                                        : '<i class="fas fa-user"></i>'}
+                                </div>
+                                <div>
+                                    <strong style="font-size: 14px; color: #0f172a;">${u.username}</strong>
+                                    ${isFullAdmin ? '<span style="font-size: 10px; background: #fde8e9; color: #A70108; padding: 2px 6px; border-radius: 4px; font-weight: 800; margin-right: 4px;">مدير عام</span>' : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td><span style="color: #475569; font-weight: 600;">${u.job || '-'}</span></td>
+                        <td style="text-align: center;">${badgeIcon(u.insert_permission)}</td>
+                        <td style="text-align: center;">${badgeIcon(u.update_permission)}</td>
+                        <td style="text-align: center;">${badgeIcon(u.print_permission)}</td>
+                        <td style="text-align: center;">${badgeIcon(u.users_permission)}</td>
+                        <td style="text-align: center;">${badgeIcon(u.settings_permission)}</td>
+                        <td style="text-align: center; white-space: nowrap;">
+                            <button type="button" onclick="openEditUserModal(${u.id})" class="btn-action edit" title="تعديل المستخدم">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" onclick="resetUserPassword(${u.id}, '${u.username}')" class="btn-action view" style="background-color: #f59e0b;" title="إعادة تعيين كلمة المرور إلى 0000">
+                                <i class="fas fa-key"></i>
+                            </button>
+                            ${u.id !== 1 ? `
+                                <button type="button" onclick="confirmDeleteUser(${u.id}, '${u.username}')" class="btn-action delete" title="حذف المستخدم">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleAdminPermissions(checked) {
+            document.getElementById('chkInsert').checked = checked;
+            document.getElementById('chkUpdate').checked = checked;
+            document.getElementById('chkPrint').checked = checked;
+            document.getElementById('chkUsers').checked = checked;
+            document.getElementById('chkSettings').checked = checked;
+        }
+
+        function openAddUserModal() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('userModalTitle').innerHTML = '<i class="fas fa-user-plus"></i> إضافة مستخدم جديد';
+            document.getElementById('passRequiredStar').style.display = 'inline';
+            document.getElementById('passwordNotice').style.display = 'none';
+            document.getElementById('userPassword').required = true;
+            document.getElementById('chkAdminToggle').checked = false;
+            document.getElementById('userAvatarPreview').innerHTML = '<i class="fas fa-user"></i>';
+            openModal('userModal');
+        }
+
+        async function openEditUserModal(id) {
+            const users = cachedUsers.length ? cachedUsers : await DB.getUsers();
+            const u = users.find(x => x.id === id);
+            if (!u) return;
+
+            document.getElementById('userId').value = u.id;
+            document.getElementById('userModalTitle').innerHTML = `<i class="fas fa-user-edit"></i> تعديل المستخدم: ${u.username}`;
+            document.getElementById('userUsername').value = u.username;
+            document.getElementById('userJob').value = u.job;
+            document.getElementById('userPassword').value = '';
+            document.getElementById('userPassword').required = false;
+            document.getElementById('passRequiredStar').style.display = 'none';
+            document.getElementById('passwordNotice').style.display = 'block';
+            document.getElementById('userAvatar').value = '';
+            document.getElementById('userAvatarPreview').innerHTML = u.avatar_url
+                ? `<img src="${u.avatar_url}" alt="${u.username}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+                : '<i class="fas fa-user"></i>';
+
+            document.getElementById('chkInsert').checked = !!u.insert_permission;
+            document.getElementById('chkUpdate').checked = !!u.update_permission;
+            document.getElementById('chkPrint').checked = !!u.print_permission;
+            document.getElementById('chkUsers').checked = !!u.users_permission;
+            document.getElementById('chkSettings').checked = !!u.settings_permission;
+
+            const isFull = u.insert_permission && u.update_permission && u.print_permission && u.users_permission && u.settings_permission;
+            document.getElementById('chkAdminToggle').checked = isFull;
+
+            openModal('userModal');
+        }
+
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+            const username = document.getElementById('userUsername').value.trim();
+            const job = document.getElementById('userJob').value.trim();
+            const pass = document.getElementById('userPassword').value;
+
+            const insert_perm = document.getElementById('chkInsert').checked;
+            const update_perm = document.getElementById('chkUpdate').checked;
+            const print_perm = document.getElementById('chkPrint').checked;
+            const users_perm = document.getElementById('chkUsers').checked;
+            const settings_perm = document.getElementById('chkSettings').checked;
+            const is_admin = insert_perm && update_perm && print_perm && users_perm && settings_perm;
+
+            const userObj = {
+                id: id ? parseInt(id) : null,
+                username,
+                job,
+                insert_permission: insert_perm,
+                update_permission: update_perm,
+                print_permission: print_perm,
+                users_permission: users_perm,
+                settings_permission: settings_perm,
+                is_admin: is_admin
+            };
+
+            if (pass) {
+                userObj.password = pass;
+            }
+
+            const avatarInput = document.getElementById('userAvatar');
+            const avatarFile = (avatarInput && avatarInput.files && avatarInput.files[0]) ? avatarInput.files[0] : null;
+
+            try {
+                await DB.saveUser(userObj, avatarFile);
+                showNotification(id ? 'تم تعديل المستخدم بنجاح' : 'تم إضافة المستخدم بنجاح', 'success');
+                closeModal('userModal');
+                const cur = DB.getCurrentUser();
+                if (cur && id && parseInt(id) === cur.id) {
+                    await DB.initSession();
+                    document.getElementById('sidebar-container').innerHTML = getSidebarHtml('users');
+                }
+                await loadUsers();
+            } catch (err) {
+                showNotification(err.message || 'تعذر حفظ المستخدم', 'error');
+            }
+        });
+
+        async function resetUserPassword(id, username) {
+            if (confirm(`هل تريد إعادة تعيين كلمة مرور المستخدم (${username}) إلى الكلمة الافتراضية (0000)؟`)) {
+                try {
+                    await DB.resetUserPassword(id);
+                    showNotification('تمت إعادة تعيين كلمة المرور إلى 0000', 'success');
+                } catch (err) {
+                    showNotification(err.message || 'تعذر إعادة تعيين كلمة المرور', 'error');
+                }
+            }
+        }
+
+        async function confirmDeleteUser(id, username) {
+            const cur = DB.getCurrentUser();
+            if (cur && cur.id === id) {
+                alert('لا يمكنك حذف حسابك الحالي أثناء تسجيل الدخول به!');
+                return;
+            }
+
+            if (confirm(`هل أنت متأكد من حذف المستخدم "${username}" نهائياً من المنظومة؟`)) {
+                try {
+                    await DB.deleteUser(id);
+                    showNotification('تم حذف المستخدم بنجاح', 'success');
+                    await loadUsers();
+                } catch (err) {
+                    showNotification(err.message || 'تعذر حذف المستخدم', 'error');
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!await checkAuth()) return;
+            document.getElementById('sidebar-container').innerHTML = getSidebarHtml('users');
+            document.getElementById('topbar-container').innerHTML = getTopbarHtml('<i class="fas fa-users-cog" style="color: #A70108;"></i> إدارة المستخدمين وصلاحيات الوصول');
+            document.getElementById('modals-container').innerHTML = getSharedModalsHtml();
+            initClock();
+            initChangePassword();
+
+            await loadUsers();
+        });
+    </script>
+</body>
+</html>
